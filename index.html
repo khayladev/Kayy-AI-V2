@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kayy SMART AI V2</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif}
+header{padding:18px;border-bottom:1px solid #333;display:flex;align-items:center;gap:12px}
+.logo{background:white;color:black;padding:12px 15px;border-radius:12px;font-size:25px;font-weight:bold}
+h1{font-size:19px;margin:0}
+small{color:#999}
+main{max-width:800px;margin:auto;padding:20px 15px 150px}
+#welcome{text-align:center;padding:65px 5px 30px}
+#welcome h2{font-size:27px}
+#welcome p{color:#999}
+#chat{display:flex;flex-direction:column;gap:15px}
+.message{padding:13px 16px;border-radius:15px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:14px}
+.user{background:white;color:#111;align-self:flex-end}
+.ai{background:#202020;border:1px solid #333;align-self:flex-start}
+.message img{max-width:100%;max-height:220px;border-radius:10px}
+.suggestions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:25px}
+.suggestions button{padding:14px;background:#191919;color:#eee;border:1px solid #333;border-radius:12px;text-align:left}
+footer{position:fixed;bottom:0;left:0;right:0;background:#090909;padding:12px;border-top:1px solid #333}
+.inputbox{max-width:800px;margin:auto;display:flex;gap:8px;align-items:flex-end;background:#1b1b1b;border:1px solid #444;border-radius:16px;padding:9px}
+textarea{flex:1;background:transparent;color:white;border:0;outline:0;resize:none;min-height:40px;padding:12px;font:14px Arial;max-height:110px}
+button{cursor:pointer}
+.tool{width:40px;height:40px;border:0;border-radius:11px;background:#333;color:white;font-size:20px}
+#send{background:white;color:black;font-weight:bold}
+#file{display:none}
+#preview{display:none;max-width:800px;margin:0 auto 8px}
+#preview img{max-height:65px;max-width:100px;border-radius:8px}
+#preview button{background:#333;color:white;border:0;padding:7px;border-radius:8px}
+.note{text-align:center;color:#666;font-size:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">K</div>
+ <div><h1>Kayy SMART AI</h1><small>V2 • BY Khayla A.M</small></div>
+</header>
+
+<main>
+ <section id="welcome">
+  <h2>Halo! Saya Kayy AI V2</h2>
+  <p>Ada yang bisa saya bantu hari ini?</p>
+  <div class="suggestions">
+   <button onclick="suggest('Bantu saya mengerjakan PR')">📚 Bantu PR</button>
+   <button onclick="suggest('Buatkan ide animasi')">🎬 Ide animasi</button>
+   <button onclick="suggest('Jelaskan tentang teknologi AI')">💡 Belajar AI</button>
+   <button onclick="suggest('Buatkan ide desain poster')">🎨 Ide desain</button>
+  </div>
+ </section>
+ <section id="chat"></section>
+</main>
+
+<div id="preview">
+ <img id="previewImg" alt="Pratinjau gambar">
+ <button onclick="removeImage()">Hapus</button>
+</div>
+
+<footer>
+ <div class="inputbox">
+  <input id="file" type="file" accept="image/png,image/jpeg,image/webp">
+  <button class="tool" onclick="document.getElementById('file').click()">＋</button>
+  <textarea id="message" placeholder="Tanyakan sesuatu..." rows="1"></textarea>
+  <button class="tool" id="send" onclick="sendMessage()">➤</button>
+ </div>
+ <div class="note">Kayy AI V2 • BY Khayla A.M</div>
+</footer>
+
+<script>
+const WORKER_URL="https://kayy-ai-v2.khayla-almaritza014.workers.dev";
+const chat=document.getElementById("chat");
+const input=document.getElementById("message");
+const fileInput=document.getElementById("file");
+let selectedImage=null;
+
+function suggest(text){
+ input.value=text;
+ sendMessage();
+}
+
+function removeImage(){
+ selectedImage=null;
+ fileInput.value="";
+ document.getElementById("preview").style.display="none";
+}
+
+fileInput.addEventListener("change",()=>{
+ const file=fileInput.files[0];
+ if(!file)return;
+ if(!["image/png","image/jpeg","image/webp"].includes(file.type)){
+  alert("Gunakan gambar PNG, JPG, atau WEBP.");
+  fileInput.value="";
+  return;
+ }
+ if(file.size>5*1024*1024){
+  alert("Ukuran gambar maksimal 5 MB.");
+  fileInput.value="";
+  return;
+ }
+ const reader=new FileReader();
+ reader.onload=()=>{
+  selectedImage=reader.result;
+  document.getElementById("previewImg").src=selectedImage;
+  document.getElementById("preview").style.display="block";
+ };
+ reader.readAsDataURL(file);
+});
+
+function addMessage(text,type,image){
+ const div=document.createElement("div");
+ div.className="message "+type;
+ if(image){
+  const img=document.createElement("img");
+  img.src=image;
+  div.appendChild(img);
+ }
+ if(text){
+  const content=document.createElement("div");
+  content.textContent=text;
+  div.appendChild(content);
+ }
+ chat.appendChild(div);
+ document.getElementById("welcome").style.display="none";
+ const main=document.querySelector("main");
+ main.scrollTop=main.scrollHeight;
+ return div;
+}
+
+async function sendMessage(){
+ const message=input.value.trim();
+ if(!message&&!selectedImage)return;
+
+ const image=selectedImage;
+ addMessage(message,"user",image);
+ input.value="";
+ removeImage();
+
+ const send=document.getElementById("send");
+ send.disabled=true;
+ const loading=addMessage("Kayy AI sedang berpikir...","ai");
+
+ try{
+  const body={message:message||"Tolong jelaskan gambar ini."};
+  if(image){
+   body.imageBase64=image;
+   body.mimeType=image.split(";")[0].split(":")[1];
+  }
+
+  const response=await fetch(WORKER_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(body)
+  });
+
+  const data=await response.json();
+  if(!response.ok||data.success===false){
+   throw new Error(data.error||data.message||"Server mengalami masalah.");
+  }
+  loading.textContent=data.answer||"AI tidak memberikan jawaban.";
+ }catch(error){
+  loading.textContent="Maaf, terjadi kesalahan: "+error.message+
+   "\nPeriksa koneksi atau pengaturan Worker.";
+ }
+ send.disabled=false;
+ document.querySelector("main").scrollTop=
+  document.querySelector("main").scrollHeight;
+}
+
+input.addEventListener("keydown",event=>{
+ if(event.key==="Enter"&&!event.shiftKey){
+  event.preventDefault();
+  sendMessage();
+ }
+});
+</script>
+</body>
+</html>
