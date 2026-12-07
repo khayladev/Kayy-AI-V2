@@ -156,7 +156,14 @@ async function sendMessage(){
    body:JSON.stringify(body)
   });
 
-  const data=await response.json();
+  const responseText = await response.text();
+let data;
+
+try {
+  data = JSON.parse(responseText);
+} catch {
+  throw new Error("Respons Worker kosong atau bukan JSON. HTTP: " + response.status + ". Isi: " + (responseText.slice(0, 200) || "Kosong"));
+}
   if(!response.ok||data.success===false){
    throw new Error(data.error||data.message||"Server mengalami masalah.");
   }
